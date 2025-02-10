@@ -57,9 +57,12 @@ function search_bucket($bucket, $query) {
 
     $apps | ForEach-Object {
         $filepath = $_.FullName
-
+        $content = [System.IO.File]::ReadAllText($filepath)
+        # gh-6284: fast fail if the query does not appear in the manifest AT ALL
+        if ($content -notmatch $query) { return }
+        
         $json = try {
-            [System.Text.Json.JsonDocument]::Parse([System.IO.File]::ReadAllText($filepath))
+            [System.Text.Json.JsonDocument]::Parse($content)
         } catch {
             debug "Failed to parse manifest file: $filepath (error: $_)"
             return
@@ -93,7 +96,12 @@ function search_bucket_legacy($bucket, $query) {
     $apps = Get-ChildItem (Find-BucketDirectory $bucket) -Filter '*.json' -Recurse
 
     $apps | ForEach-Object {
-        $manifest = [System.IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json -ErrorAction Continue
+        $filepath = $_.FullName
+        $content = [System.IO.File]::ReadAllText($filepath)
+        # gh-6284: fast fail if the query does not appear in the manifest AT ALL
+        if ($content -notmatch $query) { return }
+
+        $manifest = ConvertFrom-Json $content -ErrorAction Continue
         $name = $_.BaseName
 
         if ($name -match $query) {
