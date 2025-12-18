@@ -325,7 +325,7 @@ if (-not ($apps -or $all)) {
 
         # Update extraction tools ahead of installs/updates
         $outdated_helpers = $outdated | Get-OutdatedHelper
-        $outdated = $outdated | Where-Object { $outdated.App -notin $outdated_helpers.App }
+        $outdated = $outdated | Where-Object { $_.App -notin $outdated_helpers.App }
         $outdated = $outdated_helpers + $outdated
 
         if ($outdated -and ((Test-Aria2Enabled) -and (get_config 'aria2-warning-enabled' $true))) {
@@ -343,8 +343,7 @@ if (-not ($apps -or $all)) {
     }
 
     $suggested = @{}
-    # $outdated is a list of ($app, $global) tuples
-    $outdated | ForEach-Object { update $_.App $_.Global $quiet $independent $suggested $use_cache $check_hash }
+    $outdated | ForEach-Object { update $_.App $_.Global $force $quiet $independent $suggested $use_cache $check_hash }
 }
 
 exit 0
