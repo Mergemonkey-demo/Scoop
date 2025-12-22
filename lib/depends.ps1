@@ -163,7 +163,7 @@ function Get-OutdatedHelper {
         Get outdated installation helpers
     .PARAMETER Manifest
         App's Manifest
-    .PARAMETER Global
+    .PARAMETER Architecture
         Architecture of the app
     .OUTPUTS
         [Object[]]
@@ -172,10 +172,10 @@ function Get-OutdatedHelper {
     [CmdletBinding()]
     [OutputType([Object[]])]
     param (
-        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName)]
+        [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
         [PSObject]
         $Manifest,
-        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName)]
+        [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
         [String]
         $Architecture
     )
