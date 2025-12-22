@@ -161,10 +161,10 @@ function Get-OutdatedHelper {
     <#
     .SYNOPSIS
         Get outdated installation helpers
-    .PARAMETER App
-        App's name
+    .PARAMETER Manifest
+        App's Manifest
     .PARAMETER Global
-        Whether the app is globally installed
+        Architecture of the app
     .OUTPUTS
         [Object[]]
         A list of concrete outdated helper apps, each represented as a PSCustomObject with 'App' and 'Global' properties
@@ -172,29 +172,20 @@ function Get-OutdatedHelper {
     [CmdletBinding()]
     [OutputType([Object[]])]
     param (
-        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true)]
+        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName)]
+        [PSObject]
+        $Manifest,
+        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName)]
         [String]
-        $App,
-        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true)]
-        [Boolean]
-        $Global
+        $Architecture
     )
+
     begin {
         $helpers = @()
     }
 
     process {
-        $version = Select-CurrentVersion -AppName $App -Global:$Global
-
-        $manifest = if ($version) {
-            installed_manifest $App $version $Global
-        } else {
-            Get-Manifest $App
-        }
-        $install = install_info $App $version $Global
-        $architecture = Format-ArchitectureString $install.architecture
-
-        $helpers += Get-InstallationHelper $manifest $architecture -All | Where-Object {
+        $helpers += Get-InstallationHelper -Manifest $Manifest -Architecture $Architecture -All | Where-Object {
             (Test-HelperInstalled -Helper $_) -and ($helpers -notcontains $_)
         }
     }
@@ -223,23 +214,21 @@ function Get-OutdatedHelper {
                 continue
             }
 
-            info ("Outdated extraction tool '$app' detected: $($status.version) -> $($status.latest_version){0}." -f ('', ' (global)')[$global])
+            warn ("Outdated extraction tool '$app' detected: $($status.version) -> $($status.latest_version){0}." -f ('', ' (global)')[$global])
 
             # Filter out outdated helpers that are held
             if ($status.hold) {
-                warn "Skipping update of outdated extraction tool '$app' because it is held at version $($status.version)."
+                warn "Skipping update of '$app' because it is held at version $($status.version)."
                 warn ("Outdated extraction tool may cause decompression errors. Please run 'scoop unhold $app{0}' to unhold it." -f ('', ' -g')[$global])
                 continue
             }
 
             # Filter out outdated helpers that are blocked by permission issues
             if ((-not (is_admin)) -and $global) {
-                warn "Skipping update of outdated extraction tool '$app' because it is globally installed."
+                warn "Skipping update of '$app' because it is globally installed and requires admin rights to update."
                 warn "Outdated extraction tool may cause decompression errors. Please run 'scoop update $app -g' to update it."
                 continue
             }
-
-            Write-Host ("$app`: $($status.version) -> $($status.latest_version){0}" -f ('', ' (global)')[$global]) -ForegroundColor Yellow
 
             $outdated += [PSCustomObject]@{
                 App    = $app

@@ -127,6 +127,13 @@ $skip | Where-Object { $explicit_apps -contains $_ } | ForEach-Object {
     warn "'$app' ($version) is already installed. Skipping."
 }
 
+$outdated_helpers = $apps | ForEach-Object {
+    [PSCustomObject]@{
+        Manifest     = Get-Manifest $_
+        Architecture = $architecture
+    }
+} | Get-OutdatedHelper
+
 $suggested = @{ };
 if ((Test-Aria2Enabled) -and (get_config 'aria2-warning-enabled' $true)) {
     warn "Scoop uses 'aria2c' for multi-connection downloads."
@@ -135,8 +142,7 @@ if ((Test-Aria2Enabled) -and (get_config 'aria2-warning-enabled' $true)) {
 }
 
 # Update extraction tools ahead of installs/updates
-$outdated_helpers = $apps | ForEach-Object { [PSCustomObject]@{App = $_; Global = $global } } | Get-OutdatedHelper
-$outdated_helpers | ForEach-Object { update $_.App $_.Global $false $false $independent $suggested $use_cache $check_hash }
+$outdated_helpers | ForEach-Object { update $_.App $_.Global $false $false $independent $suggested $use_cache $check_hash}
 
 $apps | ForEach-Object { install_app $_ $architecture $global $suggested $use_cache $check_hash }
 

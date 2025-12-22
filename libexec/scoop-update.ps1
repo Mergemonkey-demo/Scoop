@@ -309,7 +309,6 @@ if (-not ($apps -or $all)) {
                         App    = $app
                         Global = $global
                     }
-                    Write-Host -f yellow ("$app`: $($status.version) -> $($status.latest_version){0}" -f ('', ' (global)')[$global])
                 } else {
                     warn "'$app' is held to version $($status.version)"
                 }
@@ -324,9 +323,22 @@ if (-not ($apps -or $all)) {
         }
 
         # Update extraction tools ahead of installs/updates
-        $outdated_helpers = $outdated | Get-OutdatedHelper
+        $outdated_helpers = $outdated | ForEach-Object {
+            $version = Select-CurrentVersion -AppName $_.App -Global:$($_.Global)
+            $install = install_info $_.App $version $_.Global
+
+            [PSCustomObject]@{
+                Manifest     = manifest $_.App $install.bucket $install.url
+                Architecture = Format-ArchitectureString -Architecture $install.architecture
+            }
+        } | Get-OutdatedHelper
         $outdated = $outdated | Where-Object { $_.App -notin $outdated_helpers.App }
         $outdated = $outdated_helpers + $outdated
+
+        $outdated | ForEach-Object {
+            $status = app_status $_.App $_.Global
+            Write-Host -f yellow ("$($_.App)`: $($status.version) -> $($status.latest_version){0}" -f ('', ' (global)')[$_.Global])
+        }
 
         if ($outdated -and ((Test-Aria2Enabled) -and (get_config 'aria2-warning-enabled' $true))) {
             warn "Scoop uses 'aria2c' for multi-connection downloads."
