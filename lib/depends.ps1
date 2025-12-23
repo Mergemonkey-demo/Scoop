@@ -168,6 +168,12 @@ function Get-OutdatedHelper {
     .OUTPUTS
         [Object[]]
         A list of concrete outdated helper apps, each represented as a PSCustomObject with 'App' and 'Global' properties
+    .NOTES
+        helper  | concrete helper name
+        7zip    | 7zip
+        lessmsi | lessmsi
+        innounp | innounp-unicode/innounp
+        dark    | wixtoolset/dark
     #>
     [CmdletBinding()]
     [OutputType([Object[]])]

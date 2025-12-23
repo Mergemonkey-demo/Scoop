@@ -128,8 +128,9 @@ $skip | Where-Object { $explicit_apps -contains $_ } | ForEach-Object {
 }
 
 $outdated_helpers = $apps | ForEach-Object {
+    $null, $manifest, $null, $null = Get-Manifest $_
     [PSCustomObject]@{
-        Manifest     = Get-Manifest $_
+        Manifest     = $manifest
         Architecture = $architecture
     }
 } | Get-OutdatedHelper
@@ -142,7 +143,7 @@ if ((Test-Aria2Enabled) -and (get_config 'aria2-warning-enabled' $true)) {
 }
 
 # Update extraction tools ahead of installs/updates
-$outdated_helpers | ForEach-Object { update $_.App $_.Global $false $false $independent $suggested $use_cache $check_hash}
+$outdated_helpers | ForEach-Object { update $_.App $_.Global $false $false $independent $suggested $use_cache $check_hash }
 
 $apps | ForEach-Object { install_app $_ $architecture $global $suggested $use_cache $check_hash }
 
