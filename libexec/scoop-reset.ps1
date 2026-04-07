@@ -14,7 +14,7 @@
 . "$PSScriptRoot\..\lib\shortcuts.ps1"
 
 $opt, $apps, $err = getopt $args 'a' 'all'
-if($err) { "scoop reset: $err"; exit 1 }
+if($err) { error "scoop reset: $err"; exit 1 }
 $all = $opt.a -or $opt.all
 
 if(!$apps -and !$all) { error '<app> missing'; my_usage; exit 1 }
@@ -83,8 +83,8 @@ $apps | ForEach-Object {
     # unset all potential old env before re-adding
     env_rm_path $manifest $dir $global $architecture
     env_rm $manifest $global $architecture
-    env_add_path $manifest $dir $global $architecture
     env_set $manifest $global $architecture
+    env_add_path $manifest $dir $global $architecture
     # unlink all potential old link before re-persisting
     unlink_persist_data $manifest $original_dir
     persist_data $manifest $original_dir $persist_dir
