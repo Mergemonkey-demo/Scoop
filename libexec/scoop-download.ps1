@@ -17,7 +17,7 @@
 #   -f, --force                     Force download (overwrite cache)
 #   -s, --skip-hash-check           Skip hash verification (use with caution!)
 #   -u, --no-update-scoop           Don't update Scoop before downloading if it's outdated
-#   -a, --arch <32bit|64bit|arm64>  Use the specified architecture, if the app supports it
+#   -a, --arch <32bit|64bit-v4|64bit-v3|64bit-v2|64bit|arm64>  Use the specified architecture, if the app supports it
 
 . "$PSScriptRoot\..\lib\getopt.ps1"
 . "$PSScriptRoot\..\lib\json.ps1" # 'autoupdate.ps1' (indirectly)
@@ -25,6 +25,7 @@
 . "$PSScriptRoot\..\lib\versions.ps1" # 'Select-CurrentVersion'
 . "$PSScriptRoot\..\lib\manifest.ps1" # 'generate_user_manifest' 'Get-Manifest'
 . "$PSScriptRoot\..\lib\download.ps1"
+. "$PSScriptRoot\..\lib\install.ps1" # 'nightly_version'
 if (get_config USE_SQLITE_CACHE) {
     . "$PSScriptRoot\..\lib\database.ps1"
 }
@@ -40,6 +41,8 @@ try {
 } catch {
     abort "ERROR: $_"
 }
+
+$apps = $apps | Select-Object -Unique
 
 if (!$apps) { error '<app> missing'; my_usage; exit 1 }
 
@@ -99,6 +102,8 @@ foreach ($curr_app in $apps) {
         continue
     }
 
+    $dl_failure = $false
+
     if(Test-Aria2Enabled) {
         Invoke-CachedAria2Download $app $version $manifest $architecture $cachedir $manifest.cookie $use_cache $curr_check_hash
     } else {
@@ -108,6 +113,7 @@ foreach ($curr_app in $apps) {
             } catch {
                 write-host -f darkred $_
                 error "URL $url is not valid"
+                error $(new_issue_msg $app $bucket 'download failed')
                 $dl_failure = $true
                 continue
             }
@@ -127,6 +133,7 @@ foreach ($curr_app in $apps) {
                         warn 'SourceForge.net is known for causing hash validation fails. Please try again before opening a ticket.'
                     }
                     error (new_issue_msg $app $bucket "hash check failed")
+                    $dl_failure = $true
                     continue
                 }
             } else {
